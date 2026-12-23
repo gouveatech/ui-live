@@ -2,14 +2,14 @@
 
 ## Retomada
 
-- Feito e provado: release GitHub pública; tag anotada, ZIP e checksum conferidos; CI 15/15 verde.
-- Decisões fechadas: código funcional permanece no SHA aprovado; nenhuma tag foi movida; sem alteração em `integration/i1`.
-- Bloqueio atual: `gouveatech/ui-live` ainda não está registrado no Packagist e não há sessão/credencial Packagist disponível.
-- Próximo passo: proprietário registra o pacote em <https://packagist.org/packages/submit>; depois repetir instalação pública e homologação Composer.
+- Feito e provado: Packagist instalou `v0.1.0`; source/dist, ZIP e 79 arquivos conferem com a tag; validate, audit, 21 testes e Chrome 1.061 asserções passaram.
+- Decisões fechadas: a tag e GitHub Release existentes foram preservadas; o código segue no SHA aprovado e nenhum repositório de pacote foi usado.
+- Bloqueio atual: nenhum.
+- Próximo passo: commit e push do relatório e catálogo; confirmar o CI documental e encerrar a missão.
 
 ## Resultado
 
-A release GitHub `v0.1.0` foi publicada. A homologação pública Packagist não pôde ser concluída porque o pacote ainda não está registrado. O consumidor público falhou corretamente ao resolver o pacote; a release não é declarada homologada pelo Packagist.
+A release GitHub `v0.1.0` permanece inalterada e agora está instalada e homologada em consumidor Composer público. O bloqueio de cadastro registrado na tentativa inicial foi resolvido depois pelo proprietário.
 
 ## Preflight e escopo
 
@@ -39,19 +39,30 @@ A release GitHub `v0.1.0` foi publicada. A homologação pública Packagist não
 - A matriz cobriu PHP 8.1–8.5 em Ubuntu e Windows, PHPUnit, PHPStan máximo, lint, ES Modules, Chrome real, consumidores limpos, Composer audit e Code Audit.
 - Verificações locais: `composer check` passou, incluindo 121 testes e 559 asserções, lint de 94 arquivos, ES module audit, PHPStan e Composer audit online sem advisories.
 - Chrome local: 1.061 asserções em Chrome 159. O processo precisou usar sessão PHP e perfil temporários próprios por restrição de escrita no diretório de sessões padrão do XAMPP.
-- O consumidor local baseado em archive passou com autoload padrão, classmap autoritativo, exemplos e integrações. Isso valida o candidato local e não substitui a homologação pública Packagist.
+- Na preparação anterior, um consumidor local baseado em archive passou com autoload padrão, classmap autoritativo, exemplos e integrações; naquela etapa isso ainda não substituía a homologação pública, agora concluída abaixo.
 - O código funcional permanece idêntico ao auditado; a CI após a preparação confirmou os quatro reparos registrados na auditoria 038, inclusive execução browser e consumidores limpos.
 
-## Packagist e homologação pública
+## Tentativa inicial e bloqueio temporário do Packagist
 
 - Em 23/12/2026, `composer show --all gouveatech/ui-live` consultou Packagist e retornou `Package "gouveatech/ui-live" not found`.
 - Em consumidor Composer temporário, sem `repositories`, alias, dependência local ou substituição de `vendor`, `composer require gouveatech/ui-live:0.1.0` falhou porque o pacote não está no índice público.
-- `source.reference` e `dist.reference` do Packagist não estão disponíveis enquanto o cadastro não existir. A tag GitHub aponta para `19e039c42b7f067ebbb47ee1b20710058d12ffc3`; isso não é apresentado como referência Composer.
-- Não foi encontrada credencial ou sessão Packagist local para automatizar o cadastro. O cadastro precisa ser feito por uma conta proprietária autenticada em <https://packagist.org/packages/submit>.
-- Como a instalação pública não resolveu, `composer validate --strict`, Composer audit e smoke funcional não foram apresentados como homologação pública. Esses passos precisam ser repetidos no consumidor Packagist depois do cadastro.
+- Naquele momento não havia referência Composer disponível nem sessão/credencial Packagist local para automatizar o cadastro. Nenhum segredo foi solicitado ou exposto.
+
+## Resolução do bloqueio e homologação pública
+
+- O Packagist agora indexa `gouveatech/ui-live` na versão estável `v0.1.0`. O consumidor foi criado do zero e instalado com `composer require gouveatech/ui-live:0.1.0`, sem `repositories`, aliases, versões dev, dependências locais ou substituição manual de `vendor`.
+- `composer.lock` resolveu `gouveatech/ui-live` em `v0.1.0`; `source.reference` e `dist.reference` são `19e039c42b7f067ebbb47ee1b20710058d12ffc3`, o alvo da tag anotada.
+- A instalação mínima resolveu 15 pacotes runtime (UI Live e 14 dependências transitivas), todos estáveis, sem pacotes dev. Form Builder `v0.1.1` e PHPUnit `10.5.67` foram acrescentados depois como dependências de teste do consumidor, exclusivamente para rodar o demo distribuído.
+- ZIP dist do Packagist: 112.649 bytes, SHA-256 `0e9b58eb19f31497233dfb0b8cde6f551c5baa7fb22a56cd066385af2f42f112`; URL `https://api.github.com/repos/gouveatech/ui-live/zipball/19e039c42b7f067ebbb47ee1b20710058d12ffc3`.
+- Os 79 arquivos do ZIP dist e os 79 instalados em `vendor/gouveatech/ui-live` têm SHA-256 idêntico aos arquivos de `git archive v0.1.0`.
+- `composer validate --strict` passou e `composer audit --locked` online não encontrou advisories. O lock não tem aliases, caminhos locais nem versões dev.
+- O autoload padrão e o classmap autoritativo carregaram `GouveaTech\UiLive\UiLiveResources` de `vendor/gouveatech/ui-live/src/UiLiveResources.php`.
+- O exemplo distribuído `examples/basic-usage.php` passou seis verificações: renderização, ação, estado adulterado, ação não autorizada, ação desconhecida e rejeição de outro tenant.
+- `DemoAppTest` executado com o demo distribuído e runtime de `vendor`: **21 testes, 138 asserções**. Inclui token CSRF inválido, HMAC adulterado, autorização, isolamento de tenant, frames e submissões sem JavaScript.
+- O harness de navegador executado contra o runtime instalado passou **1.061 asserções em Chrome 159.0.8154.113**, cobrindo frames, controllers, ciclo de vida, cancelamento, listeners removidos, submissão com arquivo, fragmento hostil, CSS/`srcset` e fluxos sem JavaScript.
+- A prova pública reusa a CI aprovada da release, [51405703630](https://github.com/gouveatech/ui-live/actions/runs/51405703630) (15/15), e não reabre a auditoria integral.
 
 ## Limitações
 
 - A release documenta o limite de Trusted Types da versão 0.1.0 e a possibilidade de replay de estado assinado dentro do TTL; as ações com efeitos externos continuam exigindo idempotência ou estado servidor.
 - Não foram alegados testes físicos nem validação com tecnologias assistivas. A homologação de navegador foi automatizada em Chrome real no CI e local.
-- O marco Packagist permanece pendente de cadastro autenticado. Por isso a missão está bloqueada externamente, não concluída como homologação pública.
