@@ -99,6 +99,9 @@ final class LiveResponderTest extends LiveTestCase
         $authorityless = $legacy->withUri($legacy->getUri()->withScheme('')->withHost(''))->withHeader('Origin', 'https://app.example');
         self::assertSame('cross_site', self::error($this->respond($authorityless, $context)), 'unknown own origin');
         self::assertSame(200, $this->respond($authorityless, $context, ['https://app.example'])->getStatusCode(), 'configured origin');
+        $loopback = $authorityless->withHeader('Origin', 'http://[::1]:8080');
+        self::assertSame(200, $this->respond($loopback, $context, ['http://[::1]:8080'])->getStatusCode(), 'configured IPv6 origin');
+        self::assertSame('cross_site', self::error($this->respond($loopback, $context, ['https://app.example'])), 'IPv6 origin not configured');
         $this->expectException(InvalidDefinitionException::class);
         $this->responder(trustedOrigins: ['https://app.example/path']);
     }
