@@ -1,0 +1,150 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing annotated release tag to publish (for example v0.1.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Publish the GitHub Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'push' && github.ref || inputs.tag }}
+          fetch-depth: 0
+
+      - name: Verify the annotated tag and release metadata
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Manual release runs must be dispatched from main" >&2
+            exit 1
+          fi
+          test "$(git cat-file -t "refs/tags/$TAG")" = "tag" || { echo "The release tag must be annotated" >&2; exit 1; }
+          python3 - "$TAG" <<'PY'
+          import json
+          import re
+          import sys
+          from pathlib import Path
+
+          tag = sys.argv[1]
+          if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
+              raise SystemExit(f"Unsupported release tag: {tag}")
+          version = tag[1:]
+          manifest = json.loads(Path("composer.json").read_text(encoding="utf-8"))
+          if manifest.get("name") != "gouveatech/ui-live":
+              raise SystemExit("Unexpected Composer package name")
+          changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          if not re.search(rf"^## \[{re.escape(version)}\] - \d{{4}}-\d{{2}}-\d{{2}}$", changelog, re.MULTILINE):
+              raise SystemExit(f"CHANGELOG.md has no dated section for {version}")
+          print(f"Verified annotated {tag} for {manifest['name']}")
+          PY
+
+      - name: Extract release notes
+        run: |
+          python3 - "$TAG" "$RUNNER_TEMP/release-notes.md" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          version = sys.argv[1][1:]
+          lines = Path("CHANGELOG.md").read_text(encoding="utf-8").splitlines()
+          heading = re.compile(rf"^## \[{re.escape(version)}\] - ")
+          start = next((i + 1 for i, line in enumerate(lines) if heading.match(line)), None)
+          if start is None:
+              raise SystemExit("Release notes section was not found")
+          end = next((i for i in range(start, len(lines)) if lines[i].startswith("## ")), len(lines))
+          notes = "\n".join(lines[start:end]).strip() + "\n"
+          if not notes.strip():
+              raise SystemExit("Release notes are empty")
+          Path(sys.argv[2]).write_text(notes, encoding="utf-8")
+          PY
+
+      - name: Build and inspect the distributable ZIP
+        id: archive
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          zip_name="gouveatech-ui-live-${version}.zip"
+          dist_dir="$RUNNER_TEMP/dist"
+          mkdir -p "$dist_dir"
+          git archive --format=zip --prefix="gouveatech-ui-live-${version}/" "$TAG" -o "$dist_dir/$zip_name"
+          python3 - "$dist_dir/$zip_name" "gouveatech-ui-live-${version}/" <<'PY'
+          import sys
+          import zipfile
+
+          archive, prefix = sys.argv[1:]
+          required = {
+              "composer.json", "LICENSE", "README.md", "CHANGELOG.md", "SECURITY.md",
+              "docs/ARCHITECTURE.md", "docs/THREAT-MODEL.md", "docs/ai/README.md",
+              "llms.txt", "examples/basic-usage.php",
+          }
+          forbidden = {
+              ".github", ".gt-agentes", "tests", "scripts", "vendor", "build",
+              "coverage", "composer.lock", "phpstan.neon.dist", "phpunit.xml.dist",
+          }
+          with zipfile.ZipFile(archive) as package:
+              names = {name[len(prefix):] for name in package.namelist() if name.startswith(prefix)}
+          missing = sorted(required - names)
+          leaked = sorted(name for name in names if forbidden.intersection(name.split("/")))
+          if missing or leaked:
+              raise SystemExit(f"Distribution check failed; missing={missing}, excluded paths present={leaked}")
+          print(f"Verified {len(names)} distributed paths and export-ignore exclusions")
+          PY
+          (cd "$dist_dir" && sha256sum "$zip_name" > "$zip_name.sha256")
+          echo "zip=$dist_dir/$zip_name" >> "$GITHUB_OUTPUT"
+          echo "checksum=$dist_dir/$zip_name.sha256" >> "$GITHUB_OUTPUT"
+          echo "zip_name=$zip_name" >> "$GITHUB_OUTPUT"
+
+      - name: Create or verify the GitHub Release
+        env:
+          RELEASE_TAG: ${{ env.TAG }}
+          ZIP_PATH: ${{ steps.archive.outputs.zip }}
+          CHECKSUM_PATH: ${{ steps.archive.outputs.checksum }}
+          ZIP_NAME: ${{ steps.archive.outputs.zip_name }}
+        run: |
+          set -euo pipefail
+          release_json="$RUNNER_TEMP/release.json"
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,body > "$release_json" 2>/dev/null; then
+            python3 - "$release_json" "$RELEASE_TAG" "$RUNNER_TEMP/release-notes.md" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          release = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          notes = Path(sys.argv[3]).read_text(encoding="utf-8").strip()
+          if release.get("tagName") != sys.argv[2] or release.get("isDraft") or release.get("isPrerelease"):
+              raise SystemExit("An existing release has an unexpected tag or status; it was left untouched")
+          if release.get("body", "").strip() != notes:
+              raise SystemExit("Existing release notes differ; the release was left untouched")
+          PY
+            existing_dir="$RUNNER_TEMP/existing-release"
+            mkdir -p "$existing_dir"
+            gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir "$existing_dir" --pattern "$ZIP_NAME" --pattern "$ZIP_NAME.sha256"
+            cmp "$ZIP_PATH" "$existing_dir/$ZIP_NAME"
+            cmp "$CHECKSUM_PATH" "$existing_dir/$ZIP_NAME.sha256"
+            echo "Existing release assets match the verified tag archive; no asset was replaced"
+            exit 0
+          fi
+          gh release create "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "UI Live ${RELEASE_TAG#v}" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            "$ZIP_PATH" \
+            "$CHECKSUM_PATH"

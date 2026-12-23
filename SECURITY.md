@@ -9,7 +9,7 @@ Report vulnerabilities privately through GitHub's "Report a vulnerability"
 
 | Version | Supported |
 |---|---|
-| 0.1.x | yes (once released) |
+| 0.1.x | yes |
 
 ## Rules in short
 

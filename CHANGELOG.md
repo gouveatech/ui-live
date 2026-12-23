@@ -3,7 +3,7 @@
 All notable changes are recorded here. The format follows Keep a Changelog and the project uses semantic
 versioning.
 
-## [Unreleased]
+## [0.1.0] - 2026-12-23
 
 ### Fixed
 
@@ -14,7 +14,7 @@ versioning.
 
 ### Added
 
-- 0.1.0 candidate (P1 milestone, not yet released):
+- First stable release:
   - HTML frames (`data-gt-frame`): partial navigation and form submission, loading and error states,
     redirects, history, cancellation, protection against stale responses, focus management, and a full
     fallback without JavaScript.
