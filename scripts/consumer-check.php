@@ -152,7 +152,8 @@ $checks = [
     'stylesheet shipped' => is_file(UiLiveResources::stylesheetPath()),
     'state round trip' => $codec->open($token, 'smoke.c', $schema, $context)->int('n') === 4,
     'tampering refused' => (static function () use ($codec, $token, $schema, $context): bool { try { $codec->open($token . 'x', 'smoke.c', $schema, $context); return false; } catch (\GouveaTech\UiLive\Security\StateRejectedException) { return true; } })(),
-    'optional integrations absent' => !InstalledVersions::isInstalled('gouveatech/core') && !InstalledVersions::isInstalled('gouveatech/authorization') && !InstalledVersions::isInstalled('gouveatech/multitenant') && !InstalledVersions::isInstalled('gouveatech/session') && !InstalledVersions::isInstalled('gouveatech/form-builder') && !InstalledVersions::isInstalled('gouveatech/minify'),
+    'core comes with mvc' => InstalledVersions::isInstalled('gouveatech/core'),
+    'optional integrations absent' => !InstalledVersions::isInstalled('gouveatech/authorization') && !InstalledVersions::isInstalled('gouveatech/multitenant') && !InstalledVersions::isInstalled('gouveatech/session') && !InstalledVersions::isInstalled('gouveatech/form-builder') && !InstalledVersions::isInstalled('gouveatech/minify'),
 ];
 foreach ($checks as $name => $ok) { echo ($ok ? 'ok  ' : 'FAIL ') . $name . PHP_EOL; }
 exit(in_array(false, $checks, true) ? 1 : 0);
@@ -181,7 +182,7 @@ if ($code !== 0) {
 }
 
 // The optional integrations, from stable Packagist releases only, then loaded through the installed package.
-[$code, $out] = runCommand([$composer, 'require', 'gouveatech/core:^0.1.0', 'gouveatech/authorization:^0.1.0', 'gouveatech/multitenant:^0.1.0', 'gouveatech/session:^0.1.1', '--no-interaction', '--no-progress', '--prefer-dist'], $work . '/app');
+[$code, $out] = runCommand([$composer, 'require', 'gouveatech/authorization:^0.1.0', 'gouveatech/multitenant:^0.1.0', 'gouveatech/session:^0.1.1', '--no-interaction', '--no-progress', '--prefer-dist'], $work . '/app');
 if ($code !== 0) {
     failCheck('optional integrations install failed', $out);
 }

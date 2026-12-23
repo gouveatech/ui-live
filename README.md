@@ -30,8 +30,9 @@ composer require gouveatech/ui-live
 
 Required: `gouveatech/security` (HMAC, CSRF), `gouveatech/http` (responses), `gouveatech/ui` (components,
 escaping, themes), `gouveatech/mvc` (template integration) and `gouveatech/assets` (hashed, SRI-protected
-publication of the runtime). Optional integrations: `gouveatech/core`, `gouveatech/authorization`,
-`gouveatech/multitenant`, `gouveatech/session` and `gouveatech/form-builder`.
+publication of the runtime). `gouveatech/core` comes with `gouveatech/mvc`, so the container integration is
+always available. Optional integrations: `gouveatech/authorization`, `gouveatech/multitenant`,
+`gouveatech/session` and `gouveatech/form-builder`.
 
 ## A live component
 

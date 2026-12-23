@@ -37,7 +37,6 @@
   },
   "suggest": {
     "gouveatech/authorization": "Authorize live actions with the AuthorizationManager (GouveaTech\\UiLive\\Integration\\Authorization).",
-    "gouveatech/core": "Register UI Live as container services (GouveaTech\\UiLive\\Integration\\Core).",
     "gouveatech/multitenant": "Bind signed state to the resolved tenant (GouveaTech\\UiLive\\Integration\\Multitenant).",
     "gouveatech/session": "Bind signed state to the current session (GouveaTech\\UiLive\\Integration\\Session).",
     "gouveatech/form-builder": "Render forms submitted into HTML frames with server-side validation.",
