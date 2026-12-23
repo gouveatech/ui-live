@@ -1,0 +1,8 @@
+/vendor/
+/build/
+/coverage/
+/phpunit.xml
+/.phpunit.cache/
+/.gt-browser/
+/.gt-agentes/
+/examples/demo/public/assets/

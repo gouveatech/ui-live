@@ -1,0 +1,13 @@
+* text=auto eol=lf
+*.png binary
+
+/.github export-ignore
+/docs/mission export-ignore
+/tests export-ignore
+/scripts export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/.gtaudit-policy.json export-ignore
+/phpstan.neon.dist export-ignore
+/phpunit.xml.dist export-ignore
+/composer.lock export-ignore

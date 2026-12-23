@@ -1,0 +1,75 @@
+{
+  "name": "gouveatech/ui-live",
+  "description": "PHP-first reactivity for server-rendered interfaces: HTML frames, declarative controllers and live components with HMAC-signed primitive state, on a small strict-CSP ES module runtime.",
+  "type": "library",
+  "license": "MIT",
+  "keywords": ["ui", "live-components", "html-frames", "progressive-enhancement", "server-side-rendering", "csp", "hmac", "accessibility"],
+  "homepage": "https://github.com/gouveatech/ui-live",
+  "authors": [
+    { "name": "Angelo Gouvea", "homepage": "https://github.com/gouveatech" }
+  ],
+  "support": {
+    "issues": "https://github.com/gouveatech/ui-live/issues",
+    "source": "https://github.com/gouveatech/ui-live",
+    "security": "https://github.com/gouveatech/ui-live/security/policy"
+  },
+  "require": {
+    "php": ">=8.1 <8.6",
+    "ext-json": "*",
+    "gouveatech/assets": "^0.1.0",
+    "gouveatech/http": "^0.1.0",
+    "gouveatech/mvc": "^0.1.0",
+    "gouveatech/security": "^0.1.1",
+    "gouveatech/ui": "^0.1.1",
+    "psr/http-message": "^2.0"
+  },
+  "require-dev": {
+    "ext-dom": "*",
+    "ext-mbstring": "*",
+    "gouveatech/authorization": "^0.1.0",
+    "gouveatech/core": "^0.1.0",
+    "gouveatech/form-builder": "^0.1.1",
+    "gouveatech/minify": "^0.1.2",
+    "gouveatech/multitenant": "^0.1.0",
+    "gouveatech/session": "^0.1.1",
+    "phpstan/phpstan": "^2.1",
+    "phpunit/phpunit": "^10.5"
+  },
+  "suggest": {
+    "gouveatech/authorization": "Authorize live actions with the AuthorizationManager (GouveaTech\\UiLive\\Integration\\Authorization).",
+    "gouveatech/core": "Register UI Live as container services (GouveaTech\\UiLive\\Integration\\Core).",
+    "gouveatech/multitenant": "Bind signed state to the resolved tenant (GouveaTech\\UiLive\\Integration\\Multitenant).",
+    "gouveatech/session": "Bind signed state to the current session (GouveaTech\\UiLive\\Integration\\Session).",
+    "gouveatech/form-builder": "Render forms submitted into HTML frames with server-side validation.",
+    "gouveatech/minify": "Minify the runtime when publishing it with gouveatech/assets."
+  },
+  "autoload": {
+    "psr-4": { "GouveaTech\\UiLive\\": "src/" }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "GouveaTech\\UiLive\\Tests\\": "tests/",
+      "GouveaTech\\UiLive\\Demo\\": "examples/demo/src/"
+    }
+  },
+  "scripts": {
+    "validate-metadata": "composer validate --strict",
+    "lint": "php scripts/lint.php",
+    "modules": "php scripts/check-modules.php",
+    "test": "phpunit --configuration phpunit.xml.dist",
+    "analyse": "phpstan analyse --no-progress --memory-limit=1G",
+    "security-audit": "composer audit --locked",
+    "size": "php scripts/runtime-size.php",
+    "browser": "php scripts/browser-check.php",
+    "consumer": "php scripts/consumer-check.php",
+    "check": ["@validate-metadata", "@lint", "@modules", "@test", "@analyse", "@security-audit"]
+  },
+  "config": {
+    "sort-packages": true,
+    "allow-plugins": {},
+    "platform-check": true,
+    "platform": { "php": "8.1.0" }
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}

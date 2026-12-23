@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes are recorded here. The format follows Keep a Changelog and the project uses semantic
+versioning.
+
+## [Unreleased]
+
+### Added
+
+- 0.1.0 candidate (P1 milestone, not yet released):
+  - HTML frames (`data-gt-frame`): partial navigation and form submission, loading and error states,
+    redirects, history, cancellation, protection against stale responses, focus management, and a full
+    fallback without JavaScript.
+  - Declarative controllers (`data-gt-controller`, `data-gt-action`, `data-gt-target`): explicit
+    registration, connect and disconnect, and listeners removed on disconnect.
+  - Live components: typed state schema with primitive types only, a closed action list with an authorization
+    policy per action, mass-assignment protection, and HMAC-SHA256 signed state (format `v1`) bound to
+    component, application, tenant, session or identity, and expiry, with key rotation.
+  - HTTP entry point with method, media type, size, same-origin and CSRF checks, and stable failure codes.
+  - A dependency-free ES module runtime (`ui-live.mjs`): inert parsing and cleaning of responses, and a morph
+    that keeps focus, selection, typed values, element identity, controllers and persistent regions.
+  - A stylesheet on the Design System tokens: loading and error states, reduced motion and forced colours.
+  - Integrations with Assets, Core, MVC, Authorization, Multitenant and Session.
+  - An executable demo with two fictitious tenants, and `examples/basic-usage.php`.

@@ -1,0 +1,82 @@
+/*! GouveaTech UI Live 0.1.0 | MIT | gouveatech-ui-live.css
+ * States of frames and live components, built only on GouveaTech Design System tokens (light and dark themes,
+ * tenant themes), with reduced motion and forced colors. Load it after the UI stylesheet.
+ */
+.gt-frame,
+.gt-live {
+  position: relative;
+  min-width: 0;
+}
+
+.gt-frame:focus { outline: none; }
+.gt-frame:focus-visible {
+  outline: var(--gt-focus-ring-width, 3px) solid var(--gt-color-focus-ring, Highlight);
+  outline-offset: 2px;
+  border-radius: var(--gt-radius-sm, 4px);
+}
+
+/* Loading: a thin progress bar on top; the content stays readable and keeps its layout (no jump). */
+.gt-frame[data-gt-state="loading"],
+.gt-live[data-gt-state="loading"] { cursor: progress; }
+
+.gt-frame[data-gt-state="loading"]::before,
+.gt-live[data-gt-state="loading"]::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 1;
+  block-size: 3px;
+  border-radius: var(--gt-radius-pill, 999px);
+  background: linear-gradient(90deg, transparent 0%, var(--gt-color-action-bg, Highlight) 35%, var(--gt-color-action-bg, Highlight) 65%, transparent 100%);
+  background-size: 200% 100%;
+  animation: gt-live-progress 1.1s linear infinite;
+  pointer-events: none;
+}
+
+.gt-frame[data-gt-state="loading"] > *,
+.gt-live[data-gt-state="loading"] .gt-live__form { opacity: .72; transition: opacity var(--gt-duration-fast, 120ms) ease; }
+
+@keyframes gt-live-progress {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+/* Errors: the UI alert styles apply; only the spacing inside regions is set here. */
+.gt-live-error { margin-block-end: var(--gt-space-3, .75rem); }
+.gt-live-error a { margin-inline-start: var(--gt-space-2, .5rem); font-weight: var(--gt-font-weight-semibold, 600); }
+
+.gt-live__status:empty { display: none; }
+.gt-live__status { margin-block-start: var(--gt-space-3, .75rem); }
+
+[data-gt-live-announcer] {
+  position: absolute !important;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-frame[data-gt-state="loading"]::before,
+  .gt-live[data-gt-state="loading"]::before {
+    animation: none;
+    background: var(--gt-color-action-bg, Highlight);
+  }
+  .gt-frame[data-gt-state="loading"] > *,
+  .gt-live[data-gt-state="loading"] .gt-live__form { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .gt-frame[data-gt-state="loading"]::before,
+  .gt-live[data-gt-state="loading"]::before {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+  .gt-frame:focus-visible { outline-color: Highlight; }
+}

@@ -1,0 +1,267 @@
+/*
+ * UI Live demo: application layer. Only Design System tokens (--gt-*) and classes; no colours of its own, so
+ * light, dark and tenant themes apply unchanged. Every rule keeps the page free of horizontal scrolling from
+ * 320 px upwards.
+ */
+.demo-header__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gt-space-3, 0.75rem);
+}
+
+.demo-brand {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.demo-brand a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.demo-brand a:hover,
+.demo-brand a:focus-visible {
+  text-decoration: underline;
+}
+
+.demo-brand__tag {
+  display: block;
+  font-weight: 400;
+  font-size: var(--gt-font-size-sm, 0.875rem);
+}
+
+.demo-account,
+.demo-toolbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--gt-space-3, 0.75rem);
+  max-width: 100%;
+}
+
+/* Compact Form Builder forms (theme and role): select and button side by side, wrapping on narrow screens. */
+.demo-account form,
+.demo-toolbar__actions form {
+  display: flex;
+  flex-direction: row; /* the Form Builder stacks its forms; these compact ones sit in one row */
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--gt-space-2, 0.5rem);
+  max-width: 100%;
+  margin: 0;
+}
+
+.demo-account form > .gt-ui-form-grid,
+.demo-toolbar__actions form > .gt-ui-form-grid {
+  /* The form grid is a size container (container queries) and has no intrinsic width of its own. */
+  display: block;
+  flex: 0 0 auto;
+  inline-size: 11rem;
+  max-inline-size: 100%;
+  margin: 0;
+}
+
+.demo-account .gt-fb-field,
+.demo-account .gt-field,
+.demo-toolbar__actions .gt-fb-field,
+.demo-toolbar__actions .gt-field,
+.demo-account .gt-fb-actions,
+.demo-toolbar__actions .gt-fb-actions {
+  display: block;
+  margin: 0;
+}
+
+.demo-main,
+.demo-main > * {
+  min-width: 0;
+}
+
+.demo-main {
+  padding-block: var(--gt-space-6, 1.5rem);
+}
+
+.demo-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--gt-space-4, 1rem);
+}
+
+.demo-toolbar > h1 {
+  margin: 0;
+}
+
+.demo-dashboard,
+.demo-tenants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--gt-space-4, 1rem);
+  align-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-dashboard > *,
+.demo-tenants > * {
+  min-width: 0;
+}
+
+.demo-narrow {
+  max-inline-size: 48rem;
+}
+
+.demo-muted {
+  color: var(--gt-color-text-muted, inherit);
+}
+
+.demo-indicators {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--gt-space-3, 0.75rem);
+  margin: 0 0 var(--gt-space-3, 0.75rem);
+  padding: 0;
+  list-style: none;
+}
+
+.demo-indicator {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gt-space-1, 0.25rem);
+  padding: var(--gt-space-3, 0.75rem);
+  border: 1px solid var(--gt-color-border, currentColor);
+  border-radius: var(--gt-radius-md, 0.5rem);
+  min-width: 0;
+}
+
+.demo-indicator__label {
+  font-size: var(--gt-font-size-sm, 0.875rem);
+  overflow-wrap: anywhere;
+}
+
+.demo-indicator__value {
+  font-size: var(--gt-font-size-xl, 1.5rem);
+}
+
+.demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gt-space-2, 0.5rem);
+  margin: 0;
+}
+
+.demo-table {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+.demo-table table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.demo-table th,
+.demo-table td {
+  padding: var(--gt-space-2, 0.5rem);
+  border-block-end: 1px solid var(--gt-color-border, currentColor);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.demo-table:focus-visible {
+  outline: var(--gt-focus-ring-width, 3px) solid var(--gt-color-focus-ring, Highlight);
+  outline-offset: 2px;
+}
+
+.demo-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gt-space-3, 0.75rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-probe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gt-space-3, 0.75rem);
+}
+
+@media (max-width: 40rem) {
+  .demo-table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .demo-table table,
+  .demo-table tbody,
+  .demo-table tr,
+  .demo-table th,
+  .demo-table td {
+    display: block;
+    inline-size: 100%;
+  }
+
+  .demo-table tr {
+    padding-block: var(--gt-space-2, 0.5rem);
+    border-block-end: 1px solid var(--gt-color-border, currentColor);
+  }
+
+  .demo-table th,
+  .demo-table td {
+    border: 0;
+    padding-block: var(--gt-space-1, 0.25rem);
+  }
+}
+
+/* Counter and approvals (live components). */
+.demo-counter__value {
+  display: flex;
+  align-items: baseline;
+  gap: var(--gt-space-3, 0.75rem);
+  margin: 0 0 var(--gt-space-3, 0.75rem);
+}
+
+.demo-counter__number {
+  font-size: var(--gt-font-size-2xl, 1.75rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-counter__controls {
+  display: grid;
+  gap: var(--gt-space-3, 0.75rem);
+}
+
+.demo-orders {
+  display: grid;
+  gap: var(--gt-space-2, 0.5rem);
+  margin: 0 0 var(--gt-space-3, 0.75rem);
+  padding: 0;
+  list-style: none;
+}
+
+.demo-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gt-space-2, 0.5rem);
+  padding-block: var(--gt-space-2, 0.5rem);
+  border-block-end: 1px solid var(--gt-color-border, currentColor);
+}
+
+.demo-order__label {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,29 @@
+# gouveatech/ui-live
+
+> PHP-first reactivity for server-rendered pages: HTML frames (data-gt-frame), declarative controllers
+> (data-gt-controller) and live components with HMAC-signed primitive state, on a dependency-free ES module
+> runtime under a strict CSP. Every flow works without JavaScript. PHP 8.1 to 8.5. MIT.
+
+Key facts:
+- State is signed (HMAC-SHA256, token format v1), not encrypted. It is bound to component, application,
+  tenant, session or identity, and expiry. No replay prevention. Authorization runs on every action.
+- Only primitive state types: bool, int, float, string, enum, list, shape. Only writable() properties
+  accept browser input. Only actions declared in actions() can be called.
+- The runtime never evaluates code and never writes HTML strings. Responses are parsed with DOMParser,
+  sanitized and morphed.
+
+## Docs
+
+- [README](README.md): installation, a component, frames, runtime, demo
+- [Architecture](docs/ARCHITECTURE.md): layers, request flow, token, runtime, accessibility, integrations
+- [Threat model](docs/THREAT-MODEL.md): guarantees and limits
+- [Contracts](docs/CONTRACTS.md): public PHP, HTML, HTTP and JS contracts, and reserved contracts for
+  DataGrid, Calendars, Dashboards and Admin
+- [Guide for AI assistants](docs/ai/README.md): do and never
+- [Security policy](SECURITY.md)
+
+## Examples
+
+- [examples/basic-usage.php](examples/basic-usage.php): round trip with only the required packages
+- [examples/demo](examples/demo): two fictitious tenants, counter, search, pagination, form, panel,
+  protected approval, no-JS flow
