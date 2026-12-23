@@ -360,15 +360,30 @@ try {
         . ' active: document.querySelectorAll("#lab script, #lab iframe, #lab object, #lab embed, base, meta[http-equiv]").length,'
         . ' handlers: Array.from(document.querySelectorAll("#lab *")).filter((el) => Array.from(el.attributes).some((a) => /^on/i.test(a.name))).length,'
         . ' jsUrls: Array.from(document.querySelectorAll("#lab *")).filter((el) => Array.from(el.attributes).some((a) => /^\s*(javascript|vbscript):/i.test(a.value))).length,'
-        . ' svgImage: q("[data-testid=lab-svg-img]").getAttribute("src"), gifImage: (q("[data-testid=lab-img]").getAttribute("src") || "").slice(0, 14), baseURI: document.baseURI };',
+        . ' svgImage: q("[data-testid=lab-svg-img]").getAttribute("src"), gifImage: (q("[data-testid=lab-img]").getAttribute("src") || "").slice(0, 14),'
+        . ' srcset: q("[data-testid=lab-srcset-img]").getAttribute("srcset"), srcsetRequests: performance.getEntriesByType("resource").filter((entry) => entry.name.includes("gt-ui-live-srcset=1")).length,'
+        . ' styles: document.querySelectorAll("#lab style, #lab [style]").length, styleRequests: performance.getEntriesByType("resource").filter((entry) => /gt-ui-live-(style|inline-style)=1/.test(entry.name)).length,'
+        . ' iframeRequests: performance.getEntriesByType("resource").filter((entry) => entry.name.includes("gt-ui-live-iframe=1")).length, baseURI: document.baseURI };',
     ));
     $record('hostile fragment', $hostile);
     $assert(($hostile['loaded'] ?? false) === true && $is($hostile, 'pwned', null), 'xss fragment: no script ran', json_encode($hostile) ?: '');
     $assert(($hostile['active'] ?? 1) === 0 && ($hostile['handlers'] ?? 1) === 0 && ($hostile['jsUrls'] ?? 1) === 0, 'xss fragment: active content removed', json_encode($hostile) ?: '');
     $assert($is($hostile, 'svgImage', null) && ($hostile['gifImage'] ?? '') === 'data:image/gif' && str_starts_with($text($hostile['baseURI'] ?? ''), $baseUrl), 'xss fragment: urls and base', json_encode($hostile) ?: '');
+    $assert($is($hostile, 'srcset', null) && ($hostile['srcsetRequests'] ?? 1) === 0, 'xss fragment: responsive image URLs removed without requests', json_encode($hostile) ?: '');
+    $assert(($hostile['styles'] ?? 1) === 0 && ($hostile['styleRequests'] ?? 1) === 0, 'xss fragment: CSS removed without requests', json_encode($hostile) ?: '');
+    $assert(($hostile['iframeRequests'] ?? 1) === 0, 'DOMParser: removed iframe caused no request before sanitation', json_encode($hostile) ?: '');
     // Parsing the fragment applies the page CSP to its <base>: the browser blocks and reports it before the
     // runtime removes the element. That report is the second line of defence working, so it is expected here.
-    $problemsOf($tools, 'hostile fragment', '/base-uri/', '/"violatedDirective":"base-uri"/');
+    $problemsOf($tools, 'hostile fragment', '/base-uri/', '/"violatedDirective":"base-uri"/', '/style-src/', '/frame-src/');
+
+    $trustedTypes = $asArray($js(
+        'const meta = document.createElement("meta"); meta.httpEquiv = "Content-Security-Policy"; meta.content = "require-trusted-types-for \'script\'"; document.head.append(meta);'
+        . 'let blocked = false; try { new DOMParser().parseFromString("<p>synthetic</p>", "text/html"); } catch (error) { blocked = error instanceof TypeError; }'
+        . 'meta.remove(); return { supported: !!window.trustedTypes, blocked };',
+    ));
+    $record('Trusted Types limit', $trustedTypes);
+    $assert(($trustedTypes['supported'] ?? false) === true && ($trustedTypes['blocked'] ?? false) === true, 'Trusted Types blocks the raw DOMParser sink', json_encode($trustedTypes) ?: '');
+    $problemsOf($tools, 'Trusted Types limit', '/require-trusted-types-for/', '/TrustedHTML/');
 
     $tools->navigate($baseUrl . '/t/aurora/laboratorio');
     $failure = $asArray($js(
@@ -382,10 +397,11 @@ try {
     $tools->navigate($baseUrl . '/t/aurora/laboratorio');
     $controllers = $asArray($js(
         'const button = q("[data-testid=probe-hit]"); const start = { ...window.gtProbe }; button.click();'
-        . 'q("[data-testid=probe]").setAttribute("data-gt-action", "noop->probe#hit"); button.setAttribute("data-gt-action", "click->probe#hit"); await sleep(50); button.click();'
-        . 'const counted = q("[data-testid=probe-count]").textContent; window.gtLabButton = button;'
+        . 'button.setAttribute("data-gt-action", "noop->probe#hit"); await sleep(50); button.click(); const afterRemoved = window.gtProbe.hits;'
+        . 'button.removeAttribute("data-gt-action"); await sleep(50); button.click(); const afterAttributeRemoved = window.gtProbe.hits;'
+        . 'button.setAttribute("data-gt-action", "click->probe#hit"); await sleep(50); button.click(); const counted = q("[data-testid=probe-count]").textContent; window.gtLabButton = button;'
         . 'q("[data-testid=probe]").remove(); await sleep(50); button.click();'
-        . 'return { start, counted, end: { ...window.gtProbe } };',
+        . 'return { start, afterRemoved, afterAttributeRemoved, counted, end: { ...window.gtProbe } };',
     ));
     $listeners = $tools->call('Runtime.evaluate', ['expression' => 'window.gtLabButton', 'returnByValue' => false]);
     $objectId = $asArray($listeners['result'] ?? null)['objectId'] ?? null;
@@ -394,9 +410,41 @@ try {
     $start = $asArray($controllers['start'] ?? null);
     $end = $asArray($controllers['end'] ?? null);
     $assert(($start['connects'] ?? 0) === 1 && ($start['disconnects'] ?? 1) === 0, 'controller connect', json_encode($controllers) ?: '');
-    $assert(($controllers['counted'] ?? '') === '2' && ($end['hits'] ?? 0) === 2, 'controller event bound once', json_encode($controllers) ?: '');
+    $assert(($controllers['afterRemoved'] ?? 0) === 1 && ($controllers['afterAttributeRemoved'] ?? 0) === 1 && ($controllers['counted'] ?? '') === '2' && ($end['hits'] ?? 0) === 2, 'controller actions follow current descriptors', json_encode($controllers) ?: '');
     $assert(($end['disconnects'] ?? 0) === 1 && is_array($remaining['listeners'] ?? null) && count($remaining['listeners']) === 0, 'controller listeners removed on disconnect', json_encode($remaining) ?: '');
     $problemsOf($tools, 'controllers');
+
+    $uploads = $asArray($js(
+        'const live = await import("gouveatech-ui-live/ui-live.mjs"); const root = document.createElement("section"); root.id = "audit-upload"; root.setAttribute("data-gt-live", "");'
+        . 'const form = document.createElement("form"); form.setAttribute("data-gt-live-form", ""); form.action = location.pathname; const file = document.createElement("input"); file.type = "file"; file.name = "attachment";'
+        . 'const transfer = new DataTransfer(); transfer.items.add(new File(["synthetic"], "evidence.txt", { type: "text/plain" })); file.files = transfer.files; form.append(file);'
+        . 'const submit = document.createElement("button"); submit.type = "submit"; form.append(submit); root.append(form); document.body.append(root); let calls = 0; const nativeFetch = window.fetch;'
+        . 'window.fetch = () => { calls++; return new Promise((resolve) => setTimeout(() => resolve(new Response("", { headers: { "Content-Type": "text/html" } })), 50)); };'
+        . 'let prevented = null; window.addEventListener("submit", (event) => { prevented = event.defaultPrevented; event.preventDefault(); }, { once: true }); form.requestSubmit(submit); await sleep(30); const result = { prevented, calls };'
+        . 'live.stop(); await sleep(80); window.fetch = nativeFetch; root.remove(); live.start(); return result;',
+    ));
+    $record('live uploads', $uploads);
+    $assert(($uploads['prevented'] ?? true) === false && ($uploads['calls'] ?? 1) === 0, 'file submissions keep native upload path', json_encode($uploads) ?: '');
+
+    $lifecycle = $asArray($js(
+        'const live = await import("gouveatech-ui-live/ui-live.mjs"); const root = document.createElement("section"); root.id = "audit-live"; root.setAttribute("data-gt-live", "");'
+        . 'root.setAttribute("data-gt-live-writable", "name"); root.setAttribute("data-gt-live-debounce", "100"); const form = document.createElement("form"); form.setAttribute("data-gt-live-form", ""); form.action = location.pathname;'
+        . 'const input = document.createElement("input"); input.name = "name"; input.value = "synthetic"; form.append(input); const refresh = document.createElement("button"); refresh.type = "submit"; refresh.name = "_gt_live_action"; refresh.value = "$refresh"; form.append(refresh); root.append(form); document.body.append(root);'
+        . 'let calls = 0; let signal = null; const nativeFetch = window.fetch; window.fetch = (_url, options) => { calls++; signal = options.signal; return new Promise((resolve, reject) => { const timer = setTimeout(() => resolve(new Response("", { headers: { "Content-Type": "text/html" } })), 800); options.signal.addEventListener("abort", () => { clearTimeout(timer); reject(new DOMException("Aborted", "AbortError")); }, { once: true }); }); };'
+        . 'input.dispatchEvent(new Event("input", { bubbles: true })); await sleep(20); live.stop(); await sleep(150); const pendingCalls = calls; live.start(); root.setAttribute("data-gt-live-debounce", "0");'
+        . 'input.dispatchEvent(new Event("input", { bubbles: true })); await sleep(30); const inFlightCalls = calls; live.stop(); const stopAborted = !!(signal && signal.aborted); live.start(); const beforeLate = root.textContent;'
+        . 'window.fetch = () => new Promise((resolve) => setTimeout(() => resolve(new Response(\'<section id="audit-live" data-gt-live><p>late</p></section>\', { headers: { "Content-Type": "text/html" } })), 80));'
+        . 'input.dispatchEvent(new Event("input", { bubbles: true })); await sleep(30); live.stop(); await sleep(120); const staleIgnored = root.textContent === beforeLate; live.start();'
+        . 'window.fetch = (_url, options) => { calls++; signal = options.signal; return new Promise((resolve, reject) => { const timer = setTimeout(() => resolve(new Response("", { headers: { "Content-Type": "text/html" } })), 800); options.signal.addEventListener("abort", () => { clearTimeout(timer); reject(new DOMException("Aborted", "AbortError")); }, { once: true }); }); };'
+        . 'input.dispatchEvent(new Event("input", { bubbles: true })); await sleep(30); const detachedSignal = signal; root.remove(); await sleep(30); const disconnectedAborted = !!(detachedSignal && detachedSignal.aborted);'
+        . 'live.stop(); live.start(); await sleep(850); window.fetch = nativeFetch; return { pendingCalls, inFlightCalls, stopAborted, staleIgnored, disconnectedAborted };',
+    ));
+    $record('live lifecycle', $lifecycle);
+    $assert(($lifecycle['pendingCalls'] ?? 1) === 0, 'stop cancels pending live debounce', json_encode($lifecycle) ?: '');
+    $assert(($lifecycle['inFlightCalls'] ?? 0) === 1 && ($lifecycle['stopAborted'] ?? false) === true, 'stop aborts live requests', json_encode($lifecycle) ?: '');
+    $assert(($lifecycle['staleIgnored'] ?? false) === true, 'stop ignores a late live response', json_encode($lifecycle) ?: '');
+    $assert(($lifecycle['disconnectedAborted'] ?? false) === true, 'disconnected live roots abort requests', json_encode($lifecycle) ?: '');
+    $problemsOf($tools, 'live lifecycle');
 
     $tools->navigate($baseUrl . '/t/aurora/laboratorio');
     $js('q("[data-testid=lab-exit]").click(); return true;');

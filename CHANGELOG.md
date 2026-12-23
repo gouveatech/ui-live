@@ -5,6 +5,13 @@ versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep declarative controller listeners in sync when `data-gt-action` changes or is removed.
+- Cancel pending live debounces and requests on `stop()` or component removal, and ignore late responses.
+- Leave live forms with file controls to native multipart submission instead of intercepting them as empty URL-encoded requests.
+- Remove stylesheet elements, inline styles and `srcset` from partial responses before applying them.
+
 ### Added
 
 - 0.1.0 candidate (P1 milestone, not yet released):

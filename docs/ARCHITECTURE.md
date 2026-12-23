@@ -104,11 +104,12 @@ changes with a `MutationObserver`.
   retry link. `X-GT-Visit` turns the answer into a full visit.
 - **Live components.** The live form is posted in the background. Writable text fields submit on `input`
   (debounced by `data-gt-live-debounce`), and choices on `change`. One request per component is in flight,
-  with the same abort and sequence rule.
+  with the same abort and sequence rule. `stop()` cancels pending live debounces and requests; removing a live
+  root from the document cancels its pending work.
 - **Parsing and cleaning.** Responses are parsed with `DOMParser` (inert: scripts do not run while parsing).
-  `sanitize()` then removes `script`, `base`, `meta`, `link`, `object`, `embed`, frames, `noscript` and
-  declarative shadow roots, every `on*` attribute, `srcdoc` and `formtarget`, and `javascript:`, `vbscript:`
-  and `data:` URLs (except raster `data:image/*` on `img`).
+  `sanitize()` then removes `script`, `style`, `base`, `meta`, `link`, `object`, `embed`, frames, `noscript` and
+  declarative shadow roots, every `on*` attribute, inline `style`, `srcset`, `srcdoc` and `formtarget`, and
+  `javascript:`, `vbscript:` and `data:` URLs (except raster `data:image/*` on `img`).
 - **Morph.** Children are matched by `id` or `data-gt-key` first, then by position and kind. Attributes are
   synchronized. The focused control keeps its value and selection, and `data-gt-preserve-value` controls keep
   their value. `data-gt-persist` subtrees are never touched. Unmatched nodes are imported, never parsed from
@@ -117,8 +118,8 @@ changes with a `MutationObserver`.
   get one instance each. `connect()` runs when it appears and `disconnect()` when it leaves. Listeners added
   with `listen()` go through one `AbortController` per instance and are removed on disconnect.
   `data-gt-action="click->name#method"` calls only methods the subclass declares itself, never `Controller`
-  internals (`constructor`, `connect`, `listen` and the rest are reserved). Each descriptor is bound once per
-  element.
+  internals (`constructor`, `connect`, `listen` and the rest are reserved). Each current descriptor is bound
+  once per element; changing or removing the attribute removes the old listener.
 - **Events.** `gt:frame-start`, `gt:frame-load`, `gt:frame-error` and `gt:live-update` bubble from the region.
 
 Nothing in the runtime evaluates code: no `eval`, `Function`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`,

@@ -9,7 +9,7 @@ const ID = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 const NAME = /^[a-z][a-z0-9-]{0,63}$/;
 const METHOD = /^[a-zA-Z][A-Za-z0-9]{0,63}$/;
 const URL_ATTRS = ['href', 'src', 'action', 'formaction', 'xlink:href', 'poster', 'data', 'cite', 'ping', 'background'];
-const DROP = 'script,base,meta,link,object,embed,frame,frameset,iframe,noscript,template[shadowrootmode]';
+const DROP = 'script,style,base,meta,link,object,embed,frame,frameset,iframe,noscript,template[shadowrootmode]';
 const RESERVED = new Set(['constructor', 'connect', 'disconnect', 'listen', 'dispatch', 'target', 'targets']);
 const FRAME_SEL = '[data-gt-frame]';
 
@@ -18,8 +18,10 @@ const registry = new Map();
 const instances = new WeakMap();
 const frameStates = new Map();
 const liveStates = new WeakMap();
+const activeLiveStates = new Set();
 const dirty = new Set();
 let announcer = null;
+let autoStart = null;
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -46,7 +48,7 @@ export function sanitize(root) {
   for (const el of [root, ...root.querySelectorAll('*')]) {
     for (const { name, value } of Array.from(el.attributes)) {
       const lower = name.toLowerCase();
-      if (lower.startsWith('on') || lower === 'srcdoc' || lower === 'formtarget') {
+      if (lower.startsWith('on') || lower === 'srcdoc' || lower === 'formtarget' || lower === 'srcset' || lower === 'style') {
         el.removeAttribute(name);
       } else if (URL_ATTRS.includes(lower)) {
         const scheme = value.replace(/[\u0000-\u0020\u007f]/g, '').toLowerCase();
@@ -324,8 +326,10 @@ function onSubmit(event) {
   if (form.hasAttribute('data-gt-live-form')) {
     const root = form.closest('[data-gt-live]');
     if (root && ID.test(root.id)) {
+      const params = formBody(form, submitter);
+      if (!params) return; // file forms keep the browser's native multipart submission
       event.preventDefault();
-      liveSubmit(root, form, submitter);
+      liveSubmit(root, form, submitter, params);
     }
     return;
   }
@@ -358,14 +362,17 @@ function onPopState(event) {
 
 /* ------------------------------------------------------------------ live components */
 
-async function liveSubmit(root, form, submitter) {
+async function liveSubmit(root, form, submitter, params = formBody(form, submitter)) {
+  if (!params) return;
   let state = liveStates.get(root);
-  if (!state) liveStates.set(root, state = { token: 0, controller: null, timer: 0 });
+  if (!state) {
+    liveStates.set(root, state = { root, token: 0, controller: null, timer: 0, debounce: 0 });
+    activeLiveStates.add(state);
+  }
   if (state.controller) state.controller.abort();
   const controller = new AbortController();
   const token = ++state.token;
   state.controller = controller;
-  const params = formBody(form, submitter);
   const region = root.querySelector('[data-gt-live-status]') || root;
   clearTimeout(state.timer);
   state.timer = busy(root, true, attr(root, 'data-gt-loading-label', 'Loading…'));
@@ -404,8 +411,6 @@ async function liveSubmit(root, form, submitter) {
   }
 }
 
-const debouncers = new WeakMap();
-
 function onModelInput(event) {
   const field = event.target;
   if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement) || !field.name) return;
@@ -416,12 +421,21 @@ function onModelInput(event) {
   if (!writable.includes(field.name)) return;
   const textual = field.localName === 'textarea' || (field.localName === 'input' && !['checkbox', 'radio', 'range', 'color', 'file', 'hidden'].includes(field.type));
   if (textual !== (event.type === 'input')) return; // text: on input (debounced); choices: on change
-  clearTimeout(debouncers.get(root));
+  let state = liveStates.get(root);
+  if (!state) {
+    liveStates.set(root, state = { root, token: 0, controller: null, timer: 0, debounce: 0 });
+    activeLiveStates.add(state);
+  }
+  clearTimeout(state.debounce);
+  state.debounce = 0;
+  if (!formBody(form)) return; // a form containing files is submitted through its native path
   const delay = textual ? Math.min(5000, Math.max(0, Number(root.getAttribute('data-gt-live-debounce')) || 0)) : 0;
-  debouncers.set(root, setTimeout(() => {
+  state.debounce = setTimeout(() => {
+    state.debounce = 0;
+    if (!running || !root.isConnected) return;
     const refresh = form.querySelector('button[name="_gt_live_action"][value="$refresh"]');
     liveSubmit(root, form, refresh);
-  }, delay));
+  }, delay);
 }
 
 /* ------------------------------------------------------------------ controllers */
@@ -476,21 +490,32 @@ function controllerMethod(instance, method) {
 
 function bindActions(instance, scope) {
   const bound = instance._bound || (instance._bound = new WeakMap());
-  const elements = [scope, ...scope.querySelectorAll('[data-gt-action]')].filter((el) => el.hasAttribute && el.hasAttribute('data-gt-action'));
+  const elements = [scope, ...scope.querySelectorAll('[data-gt-action]')].filter((el, index) => el.hasAttribute && (index === 0 || el.hasAttribute('data-gt-action')));
   for (const el of elements) {
     if (instance.element !== el && !instance.element.contains(el)) continue;
     const owner = el.closest(`[data-gt-controller~="${instance.name}"]`);
     if (owner !== instance.element) continue;
-    const seen = bound.get(el) || new Set();
-    for (const descriptor of el.getAttribute('data-gt-action').split(/\s+/)) {
+    const attached = bound.get(el) || new Map();
+    const desired = new Map();
+    for (const descriptor of (el.getAttribute('data-gt-action') || '').split(/\s+/)) {
       const match = /^([a-z][a-z0-9:-]{0,31})->([a-z][a-z0-9-]{0,63})#([A-Za-z][A-Za-z0-9]{0,63})$/.exec(descriptor);
-      if (!match || match[2] !== instance.name || seen.has(descriptor)) continue;
+      if (!match || match[2] !== instance.name) continue;
       const fn = controllerMethod(instance, match[3]);
       if (!fn) continue;
-      seen.add(descriptor);
-      instance.listen(el, match[1], (event) => fn.call(instance, event));
+      desired.set(descriptor, { event: match[1], fn });
     }
-    bound.set(el, seen);
+    for (const [descriptor, listener] of attached) {
+      if (desired.has(descriptor)) continue;
+      el.removeEventListener(listener.event, listener.handler);
+      attached.delete(descriptor);
+    }
+    for (const [descriptor, action] of desired) {
+      if (attached.has(descriptor)) continue;
+      const handler = (event) => action.fn.call(instance, event);
+      instance.listen(el, action.event, handler);
+      attached.set(descriptor, { event: action.event, handler });
+    }
+    bound.set(el, attached);
   }
 }
 
@@ -534,6 +559,22 @@ function scan(root) {
 function forget(root) {
   if (root.nodeType !== 1 || root.isConnected) return;
   for (const el of [root, ...root.querySelectorAll('[data-gt-controller]')]) disconnectElement(el);
+  for (const el of [root, ...root.querySelectorAll('[data-gt-live]')]) cancelLive(el);
+}
+
+function cancelLive(root) {
+  const state = liveStates.get(root);
+  if (!state) return;
+  state.token++;
+  clearTimeout(state.timer);
+  clearTimeout(state.debounce);
+  state.timer = 0;
+  state.debounce = 0;
+  if (state.controller) state.controller.abort();
+  state.controller = null;
+  busy(root, false);
+  liveStates.delete(root);
+  activeLiveStates.delete(state);
 }
 
 /** Register a controller class under a name used in data-gt-controller. Registration is explicit and final. */
@@ -550,6 +591,10 @@ export function register(name, Class) {
 /** Start the runtime (idempotent). Called automatically unless <meta name="gt-ui-live" content="manual">. */
 export function start() {
   if (running) return;
+  if (autoStart) {
+    document.removeEventListener('DOMContentLoaded', autoStart);
+    autoStart = null;
+  }
   const abort = new AbortController();
   const options = { signal: abort.signal };
   document.addEventListener('click', onClick, options);
@@ -576,11 +621,17 @@ export function start() {
 
 /** Stop the runtime: remove every listener, disconnect every controller and abort requests in flight. */
 export function stop() {
-  if (!running) return;
-  running.abort.abort();
-  running.observer.disconnect();
-  running = null;
+  if (autoStart) {
+    document.removeEventListener('DOMContentLoaded', autoStart);
+    autoStart = null;
+  }
+  if (running) {
+    running.abort.abort();
+    running.observer.disconnect();
+    running = null;
+  }
   for (const state of frameStates.values()) if (state.controller) state.controller.abort();
+  for (const state of Array.from(activeLiveStates)) cancelLive(state.root);
   for (const el of document.querySelectorAll('[data-gt-controller]')) disconnectElement(el);
   document.documentElement.classList.remove('gt-live-js');
 }
@@ -589,6 +640,8 @@ export const version = VERSION;
 
 const mode = document.querySelector('meta[name="gt-ui-live"]');
 if (!mode || mode.getAttribute('content') !== 'manual') {
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
-  else start();
+  if (document.readyState === 'loading') {
+    autoStart = () => { autoStart = null; start(); };
+    document.addEventListener('DOMContentLoaded', autoStart, { once: true });
+  } else start();
 }

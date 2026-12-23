@@ -31,7 +31,7 @@
 | CSRF | The `CsrfProtector` from `gouveatech/security` checks the `X-CSRF-Token` header or the `_token` field on every live POST. |
 | Cross-site requests | `Sec-Fetch-Site` must be `same-origin` when present. Otherwise `Origin`, when present, must equal the request's origin or an exactly configured trusted origin. |
 | Oversized or malformed payloads | Body size, number of fields, name and value sizes and argument count are limited before parsing. Bracket names, repeated names, invalid UTF-8, unexpected `_` fields and wrong content types are refused. |
-| Script injection through partial responses | Responses are parsed inertly and cleaned (`sanitize()`). The runtime never writes HTML strings. Under a strict CSP (`script-src 'self' 'nonce-…'`, no `unsafe-inline`), injected scripts would be blocked even if a cleaning rule were missed. |
+| Script or CSS injection through partial responses | Responses are parsed inertly and cleaned (`sanitize()`), including script/style elements, inline styles, executable URL schemes and responsive image URLs. The runtime never writes HTML strings. Under a strict CSP (`script-src 'self' 'nonce-…'`, no `unsafe-inline`), injected scripts would be blocked even if a cleaning rule were missed. |
 | Navigation hijack | The runtime only fetches same-origin http(s) URLs (`fetch` with `mode: 'same-origin'`). `X-GT-Visit` is followed only to the same origin. An invalid `data-gt-frame-target` falls back to the browser's own navigation. |
 | Leaking secrets | The binding and the keys never leave the server. `StateKey` and `LiveContext` hide secrets from `var_dump()` and refuse serialization. Failure messages name the rule, never the value. |
 
@@ -56,8 +56,9 @@
 - **A CSP report on hostile fragments.** When a response carries `<base>`, the browser reports a `base-uri`
   violation while parsing it inertly, before `sanitize()` removes the element. Nothing is applied. The
   report is expected and harmless.
-- **Uploads.** Forms with files are left to the browser's native submission. They are not supported in
-  frames or live components.
+- **Uploads.** Forms containing file controls are left to the browser's native submission. The runtime does
+  not serialize them as URL-encoded frame or live requests; applications handle multipart uploads through a
+  regular endpoint. File controls are not live-updated.
 - **The morph is not a security boundary.** It keeps user input, focus and `data-gt-persist` regions. It does
   not re-validate anything the server sent: the server's escaping (`gouveatech/ui`) is the boundary for
   markup.
