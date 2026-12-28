@@ -3,6 +3,12 @@
 All notable changes are recorded here. The format follows Keep a Changelog and the project uses semantic
 versioning.
 
+## [0.2.0] - 2026-12-28
+
+### Changed
+
+- Apply the approved source-available license terms: MIT, Commons Clause 1.0 and the GouveaTech commercial integration and attribution addendum. The PHP API and runtime requirements are unchanged; published `v0.1.0` remains under its original MIT terms.
+
 ## [0.1.0] - 2026-12-23
 
 ### Fixed

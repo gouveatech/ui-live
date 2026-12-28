@@ -2,7 +2,7 @@
   "name": "gouveatech/ui-live",
   "description": "PHP-first reactivity for server-rendered interfaces: HTML frames, declarative controllers and live components with HMAC-signed primitive state, on a small strict-CSP ES module runtime.",
   "type": "library",
-  "license": "MIT",
+  "license": "(MIT AND LicenseRef-GouveaTech-Source-Available-1.0)",
   "keywords": ["ui", "live-components", "html-frames", "progressive-enhancement", "server-side-rendering", "csp", "hmac", "accessibility"],
   "homepage": "https://github.com/gouveatech/ui-live",
   "authors": [

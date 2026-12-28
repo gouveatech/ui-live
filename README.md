@@ -17,15 +17,15 @@ No React, Vue, Tailwind, Node.js, NPM or bundler is needed, now or at build time
 | | |
 |---|---|
 | Package | `gouveatech/ui-live` |
-| Version | 0.1.0 |
+| Version | 0.2.0 |
 | PHP | `>=8.1 <8.6` |
-| Licence | MIT |
+| Licence | Source-available: MIT + Commons Clause 1.0 + GouveaTech commercial integration and attribution addendum |
 | Runtime | `resources/js/ui-live.mjs`: 27.2 KB raw, 21.5 KB minified, 6.6 KB minified + gzip |
 
 ## Installation
 
 ```bash
-composer require gouveatech/ui-live:^0.1.0
+composer require gouveatech/ui-live:^0.2.0
 ```
 
 Required: `gouveatech/security` (HMAC, CSRF), `gouveatech/http` (responses), `gouveatech/ui` (components,
@@ -152,4 +152,4 @@ archive in a clean project, with the standard and the authoritative autoloader.
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+Source-available under MIT, Commons Clause 1.0 and the GouveaTech commercial integration and attribution addendum. See [LICENSE](LICENSE). Version `v0.1.0` remains under its original MIT terms.
