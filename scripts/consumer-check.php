@@ -182,7 +182,7 @@ if ($code !== 0) {
 }
 
 // The optional integrations, from stable Packagist releases only, then loaded through the installed package.
-[$code, $out] = runCommand([$composer, 'require', 'gouveatech/authorization:^0.1.0', 'gouveatech/multitenant:^0.1.0', 'gouveatech/session:^0.1.1', '--no-interaction', '--no-progress', '--prefer-dist'], $work . '/app');
+[$code, $out] = runCommand([$composer, 'require', 'gouveatech/authorization:^0.1.0 || ^0.2.1', 'gouveatech/multitenant:^0.1.0 || ^0.2.1', 'gouveatech/session:^0.1.1 || ^0.2.1', '--with-all-dependencies', '--no-interaction', '--no-progress', '--prefer-dist'], $work . '/app');
 if ($code !== 0) {
     failCheck('optional integrations install failed', $out);
 }
